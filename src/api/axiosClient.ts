@@ -1,24 +1,22 @@
+import { notification } from "antd";
 import axios, {
   AxiosError,
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
 
-// 1. Khởi tạo instance
 const axiosClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 10000, // Nên có timeout để tránh request treo mãi mãi
+  timeout: 10000,
 });
 
-// 2. Request Interceptor: Gắn Token
 axiosClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem("access_token");
 
-    // Kiểm tra và khởi tạo headers nếu chưa có
     if (!config.headers) {
       config.headers = {} as any;
     }
@@ -34,44 +32,51 @@ axiosClient.interceptors.request.use(
   },
 );
 
-// 3. Response Interceptor: Xử lý dữ liệu & Lỗi tập trung
 axiosClient.interceptors.response.use(
   (response: AxiosResponse) => {
-    // Trả về data trực tiếp để đỡ phải gọi response.data ở component
-    // Tuy nhiên, nếu bạn cần status code hoặc headers ở component, hãy return response trọn vẹn.
     return response.data;
   },
   async (error: AxiosError) => {
     const originalRequest = error.config;
 
-    // --- XỬ LÝ LỖI 401 (UNAUTHORIZED) ---
     if (error.response?.status === 401) {
-      // Case 1: Nếu lỗi 401 đến từ chính API login -> KHÔNG làm gì cả, trả lỗi về cho trang Login xử lý (hiển thị "Sai mật khẩu")
-      // Nếu không chặn chỗ này, user nhập sai pass sẽ bị F5 trang web.
       if (originalRequest?.url?.includes("/auth/login")) {
         return Promise.reject(error);
       }
 
-      // Case 2: Token hết hạn hoặc không hợp lệ khi gọi các API khác
-      // Xóa sạch thông tin user
       localStorage.removeItem("access_token");
-      // Có thể xóa thêm các state khác nếu cần
-      // localStorage.removeItem("user_info");
 
-      // Redirect về trang login (Hard reload để clear sạch redux/zustand store)
-      // Kiểm tra nếu đang ở trang login rồi thì thôi, tránh loop
       if (window.location.pathname !== "/login") {
         window.location.href = "/login";
       }
     }
 
-    // --- XỬ LÝ LỖI KHÁC (Optional) ---
-    // Ví dụ: Format lại error message cho gọn để UI dễ hiển thị
-    // NestJS thường trả về lỗi dạng: { statusCode, message, error }
+    if (error.response?.status === 403) {
+      if (window.location.pathname !== "/403") {
+        window.location.href = "/403";
+      }
+      return Promise.reject(error);
+    }
+
+    if (error.response?.status === 500) {
+      if (
+        originalRequest?.method === "get" &&
+        window.location.pathname !== "/500"
+      ) {
+        window.location.href = "/500";
+      } else {
+        notification.error({
+          message: "Lỗi hệ thống",
+          description: "Máy chủ đang gặp sự cố, vui lòng thử lại sau.",
+        });
+      }
+
+      return Promise.reject(error);
+    }
+
     const errorMessage =
       (error.response?.data as any)?.message || error.message || "Lỗi hệ thống";
 
-    // Ném ra một object lỗi sạch sẽ hơn
     return Promise.reject(
       new Error(Array.isArray(errorMessage) ? errorMessage[0] : errorMessage),
     );
