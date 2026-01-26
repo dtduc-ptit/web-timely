@@ -1,7 +1,4 @@
-export enum UserRole {
-  ADMIN = "ADMIN",
-  USER = "USER",
-}
+export type UserRole = "ADMIN" | "USER";
 
 export interface User {
   id: number;
@@ -12,8 +9,8 @@ export interface User {
 }
 
 export interface LoginResponse {
-  accessToken: string;
-  refreshToken?: string;
+  access_token: string;
+  refresh_token: string;
   user: User;
 }
 

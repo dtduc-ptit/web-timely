@@ -26,11 +26,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const response = await authApi.login(payload);
 
-      localStorage.setItem("access_token", response.accessToken);
+      localStorage.setItem("access_token", response.access_token);
 
       set({
         user: response.user,
-        token: response.accessToken,
+        token: response.access_token,
         isAuthenticated: true,
         isLoading: false,
       });

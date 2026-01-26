@@ -16,8 +16,7 @@ const Login: React.FC = () => {
 
   const onFinish = async (values: LoginPayload) => {
     try {
-      const data = await login(values);
-      console.log(data);
+      await login(values);
       notification.success({
         message: "Đăng nhập thành công",
         description: "Chào mừng bạn quay trở lại hệ thống!",
@@ -27,8 +26,7 @@ const Login: React.FC = () => {
       notification.error({
         message: "Đăng nhập thất bại",
         description:
-          error.message ||
-          "Vui lòng kiểm tra lại email hoặc mật khẩu.",
+          error.message || "Vui lòng kiểm tra lại email hoặc mật khẩu.",
       });
     }
   };
@@ -45,7 +43,7 @@ const Login: React.FC = () => {
     >
       <Card
         style={{ width: 400, boxShadow: "0 4px 12px rgba(0,0,0,0.15)" }}
-        bordered={false}
+        variant="borderless"
       >
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <Title level={3} style={{ margin: 0 }}>
